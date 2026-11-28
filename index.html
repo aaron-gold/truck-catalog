@@ -623,9 +623,9 @@ function Location({data,fleet,onSelectPart}){
   const[view,setView]=useState('sides'); // 'sides' | 'topbottom'
   const[selZone,setSelZone]=useState(null);
   const[selPart,setSelPart]=useState(null);
-  const img=view==='topbottom'
+  const img=useMemo(()=>view==='topbottom'
     ?(vehicle==='tractor'?TRUCK_TOP_BOTTOM:TRAILER_TOP_BOTTOM)
-    :(vehicle==='tractor'?TRUCK_SIDES:UNIFIED_TRAILER);
+    :(vehicle==='tractor'?TRUCK_SIDES:UNIFIED_TRAILER),[view,vehicle]);
   const zones=view==='topbottom'
     ?(vehicle==='tractor'?TRACTOR_TOP_ZONES:TRAILER_TOP_ZONES)
     :(vehicle==='tractor'?TRACTOR_ZONES:TRAILER_ZONES);
@@ -899,7 +899,7 @@ function FilterBar({data,filters,setFilters,totalVisible}){
 function FeedbackModal({data,onClose,onLineAdded}){
   const KINDS=['Proposed new line','Missing example','Wrong severity','Wrong detection name','Data correction','Other'];
   const[kind,setKind]=useState('Proposed new line');
-  const[addedBy,setAddedBy]=useState(()=>localStorage.getItem('dd_user_name')||'');
+  const[addedBy,setAddedBy]=useState(()=>{try{return localStorage.getItem('dd_user_name')||'';}catch(e){return '';}});
   const[carPart,setCarPart]=useState('');
   const[detection,setDetection]=useState('');
   const[sev,setSev]=useState('SEV 1');
@@ -1048,6 +1048,24 @@ function Coverage({data}){
   );
 }
 
+
+// ══ ERROR BOUNDARY ════════════════════════════════════
+class TabErrorBoundary extends React.Component{
+  constructor(p){super(p);this.state={err:null};}
+  static getDerivedStateFromError(e){return{err:e};}
+  render(){
+    if(this.state.err)return React.createElement('div',{className:'d-flex flex-column align-items-center justify-content-center gap-3 p-5 text-center'},
+      React.createElement('i',{className:'mdi mdi-alert-circle-outline fs-1 text-warning'}),
+      React.createElement('div',{className:'fw-semibold'},'Something went wrong loading this view'),
+      React.createElement('div',{className:'small text-muted'},this.state.err.message),
+      React.createElement('button',{className:'btn btn-sm btn-outline-secondary',
+        onClick:()=>this.setState({err:null})
+      },'Try again')
+    );
+    return this.props.children;
+  }
+}
+
 // ══ APP ROOT ══════════════════════════════════
 const NAV=[
   {id:'overview',label:'Overview',icon:'mdi-view-grid-outline'},
@@ -1060,10 +1078,10 @@ const NAV=[
 
 function App(){
   const[fetchedData,setFetchedData]=useState(null);
-  const[localEntries,setLocalEntries]=useState(()=>JSON.parse(localStorage.getItem('dd_local_entries')||'[]'));
-  const data=useMemo(()=>fetchedData?[...fetchedData,...localEntries]:null,[fetchedData,localEntries]);
+  const[localEntries,setLocalEntries]=useState(()=>{try{return JSON.parse(localStorage.getItem('dd_local_entries')||'[]');}catch(e){localStorage.removeItem('dd_local_entries');return [];}});
+  const data=fetchedData!=null?[...fetchedData,...localEntries]:null;
   const[error,setError]=useState(null);
-  const[tab,setTab]=useState('browse');
+  const[tab,setTab]=useState('overview');
   const[activePart,setActivePart]=useState(null);
   const[lightbox,setLightbox]=useState(null);
   const[showFeedback,setShowFeedback]=useState(false);
@@ -1162,12 +1180,14 @@ function App(){
     x(FilterBar,{data,filters,setFilters,totalVisible:withExCount}),
     // Content
     x('div',{className:'flex-fill overflow-auto'},
-      tab==='overview'&&x(Overview,{data:filtered,fleet,onSetSevFilter}),
-      tab==='location'&&x(Location,{data:filtered,fleet,onSelectPart:setActivePart}),
-      tab==='lines'&&x(DamageLines,{data:filtered,fleet,onSelectPart:setActivePart}),
-      tab==='parts'&&x(CarParts,{data:filtered,fleet,onSelectPart:setActivePart}),
-      tab==='browse'&&x(Browse,{data:filtered,fleet,onSelectPart:setActivePart,onOpenLightbox:openLightbox}),
-      tab==='coverage'&&x(Coverage,{data:data||[]}),
+      x(TabErrorBoundary,{key:tab},
+        tab==='overview'&&x(Overview,{data:filtered,fleet,onSetSevFilter}),
+        tab==='location'&&x(Location,{data:filtered,fleet,onSelectPart:setActivePart}),
+        tab==='lines'&&x(DamageLines,{data:filtered,fleet,onSelectPart:setActivePart}),
+        tab==='parts'&&x(CarParts,{data:filtered,fleet,onSelectPart:setActivePart}),
+        tab==='browse'&&x(Browse,{data:filtered,fleet,onSelectPart:setActivePart,onOpenLightbox:openLightbox}),
+        tab==='coverage'&&x(Coverage,{data:data||[]})
+      ),
     ),
     // PDV (slide-in)
     activePart&&pdvRows.length>0&&x('div',{style:{position:'fixed',inset:0,zIndex:200,display:'flex'}},
@@ -1182,7 +1202,7 @@ function App(){
   );
 }
 
-if(localStorage.getItem('dd_dark')==='true')document.body.classList.add('dark-mode');
+try{if(localStorage.getItem('dd_dark')==='true')document.body.classList.add('dark-mode');}catch(e){}
 ReactDOM.createRoot(document.getElementById('root')).render(x(App));
 })();
 </script>
