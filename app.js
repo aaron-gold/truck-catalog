@@ -119,6 +119,131 @@ const TRAILER_TOP_ZONES=[
    parts:['Tandem slide rail','Leaf Springs','Air bags','Air lines  / Any lines','Brake chamber and clamp','Shocks','Tires','Rim','Hub bolts / Lug nuts','Hub cap','Mudflap  - Drive  / Trailer','Mud flap bracket']},
 ];
 
+
+// ══ HELPERS ════════════════════════════════════════════════════════════════
+function norm(s){return(s||'').toLowerCase().replace(/\s+/g,' ').trim();}
+function SevBadge({sev,fleet}){
+  const cfg=SEV[sev];
+  if(!cfg)return x('span',{className:'badge bg-secondary-subtle text-secondary'},'?');
+  return x('span',{className:`badge bg-${cfg.cls}-subtle text-${cfg.cls}-emphasis border border-${cfg.cls}-subtle`},fleet?cfg.cust:`${sev} · ${cfg.int}`);
+}
+function ImgOrPh({src,alt,className}){
+  const[err,setErr]=useState(false);
+  if(err||!src)return x('div',{className:'d-flex align-items-center justify-content-center bg-light text-muted',style:{aspectRatio:'16/10'}},x('i',{className:'mdi mdi-image-off-outline fs-3'}));
+  return x('img',{src,alt:alt||'',onError:()=>setErr(true),className:className||''});
+}
+
+// ══ LIGHTBOX ════════════════════════════════════════════════════════════════
+function Lightbox({images,startIdx,label,onClose}){
+  const[idx,setIdx]=useState(startIdx||0);
+  const imgRef=useRef(null),panRef=useRef({x:0,y:0}),zoomRef=useRef(1),brightRef=useRef(1.5),dragRef=useRef(null),rafRef=useRef(null),sliderRef=useRef(null);
+  const[showBB,setShowBB]=useState(true);
+  const cur=images[idx]||images[0];
+  function applyT(){if(!imgRef.current)return;const{x:px,y:py}=panRef.current;imgRef.current.style.transform=`translate3d(${px}px,${py}px,0) scale(${zoomRef.current})`;imgRef.current.style.filter=`brightness(${brightRef.current})`;}
+  function resetT(){panRef.current={x:0,y:0};zoomRef.current=1;brightRef.current=1.5;if(sliderRef.current)sliderRef.current.value=150;requestAnimationFrame(applyT);}
+  useEffect(()=>{resetT();},[idx]);
+  useEffect(()=>{
+    const ok=e=>{if(e.key==='Escape')onClose();if(e.key==='ArrowLeft')setIdx(i=>Math.max(0,i-1));if(e.key==='ArrowRight')setIdx(i=>Math.min(images.length-1,i+1));};
+    window.addEventListener('keydown',ok);return()=>window.removeEventListener('keydown',ok);
+  },[]);
+  function onWheel(e){e.preventDefault();const r=e.currentTarget.getBoundingClientRect(),cx=e.clientX-r.left-r.width/2,cy=e.clientY-r.top-r.height/2,pz=zoomRef.current,nz=Math.max(1,Math.min(5,pz+(e.deltaY<0?.15:-.15))),sc=nz/pz;panRef.current={x:panRef.current.x*sc+cx*(1-sc),y:panRef.current.y*sc+cy*(1-sc)};zoomRef.current=nz;if(rafRef.current)cancelAnimationFrame(rafRef.current);rafRef.current=requestAnimationFrame(applyT);}
+  function onPD(e){if(zoomRef.current<=1)return;dragRef.current={sx:e.clientX,sy:e.clientY,px:panRef.current.x,py:panRef.current.y};e.currentTarget.setPointerCapture(e.pointerId);}
+  function onPM(e){if(!dragRef.current)return;const dx=e.clientX-dragRef.current.sx,dy=e.clientY-dragRef.current.sy,mx=(zoomRef.current-1)*500;panRef.current={x:Math.max(-mx,Math.min(mx,dragRef.current.px+dx)),y:Math.max(-mx,Math.min(mx,dragRef.current.py+dy))};if(rafRef.current)cancelAnimationFrame(rafRef.current);rafRef.current=requestAnimationFrame(applyT);}
+  return x('div',{className:'lb-overlay'},
+    x('div',{className:'d-flex align-items-center px-3 py-2 gap-2 flex-shrink-0 border-bottom',style:{background:'rgba(20,25,40,1)'}},
+      x('div',{className:'text-white flex-fill small'},x('div',{className:'fw-semibold'},label||(cur?.det||cur?.path||'Image')),x('div',{className:'text-secondary small'},`${idx+1} / ${images.length}`)),
+      x('button',{className:'btn btn-sm btn-outline-secondary text-white',onClick:()=>{zoomRef.current=Math.max(1,zoomRef.current-.25);requestAnimationFrame(applyT);}},'-'),
+      x('button',{className:'btn btn-sm btn-outline-secondary text-white',onClick:resetT},'Reset'),
+      x('button',{className:'btn btn-sm btn-outline-secondary text-white',onClick:()=>{zoomRef.current=Math.min(5,zoomRef.current+.25);requestAnimationFrame(applyT);}},'+'),
+      x('div',{className:'d-flex align-items-center gap-2'},
+        x('i',{className:'mdi mdi-brightness-6 text-secondary'}),
+        x('input',{ref:sliderRef,type:'range',min:30,max:200,defaultValue:150,className:'form-range',style:{width:80},onInput:e=>{brightRef.current=e.target.value/100;requestAnimationFrame(applyT);}})
+      ),
+      cur?.bbox&&x('button',{className:'btn btn-sm '+(showBB?'btn-warning':'btn-outline-secondary text-white'),onClick:()=>setShowBB(s=>!s)},x('i',{className:'mdi mdi-selection-drag me-1'}),'BB'),
+      x('button',{className:'btn btn-sm btn-outline-secondary text-white ms-2',onClick:onClose},x('i',{className:'mdi mdi-close'}))
+    ),
+    x('div',{className:'lb-vp',onWheel},
+      x('div',{className:'lb-xform',ref:imgRef,onPointerDown:onPD,onPointerMove:onPM,onPointerUp:()=>{dragRef.current=null;},style:{position:'relative'}},
+        cur?.path?x('img',{src:imgUrl(cur.path),alt:'',style:{display:'block'}}):x('div',{className:'text-muted p-5'},'No image'),
+        cur?.bbox&&x('div',{className:'lb-bbox'+(showBB?' on':''),style:{left:(cur.bbox.left*100)+'%',top:(cur.bbox.top*100)+'%',width:(cur.bbox.width*100)+'%',height:(cur.bbox.height*100)+'%'}})
+      ),
+      images.length>1&&x('button',{className:'btn btn-dark rounded-circle position-absolute start-0 ms-3 top-50 translate-middle-y',onClick:()=>setIdx(i=>Math.max(0,i-1)),disabled:idx===0},x('i',{className:'mdi mdi-chevron-left'})),
+      images.length>1&&x('button',{className:'btn btn-dark rounded-circle position-absolute end-0 me-3 top-50 translate-middle-y',onClick:()=>setIdx(i=>Math.min(images.length-1,i+1)),disabled:idx===images.length-1},x('i',{className:'mdi mdi-chevron-right'}))
+    ),
+    images.length>1&&x('div',{className:'d-flex gap-2 p-2 overflow-auto flex-shrink-0 border-top',style:{background:'rgba(20,25,40,.9)'}},
+      images.map((img,i)=>x('div',{key:i,onClick:()=>setIdx(i),style:{width:52,height:36,cursor:'pointer',flexShrink:0,border:`2px solid ${i===idx?'white':'rgba(255,255,255,.2)'}`,borderRadius:4,overflow:'hidden',opacity:i===idx?1:.5,background:'#222'}},img.path&&x('img',{src:imgUrl(img.path),style:{width:'100%',height:'100%',objectFit:'cover'}}))),
+      x('span',{className:'ms-auto small text-secondary align-self-center'},`${idx+1}/${images.length}`)
+    )
+  );
+}
+
+// ══ CAROUSEL ════════════════════════════════════════════════════════════════
+function Carousel({images,type,label,onImageClick}){
+  const slots=images.length>0?images:[null,null,null];
+  const display=slots.length<3?[...slots,...Array(3-slots.length).fill(null)]:slots;
+  const isBad=type==='damaged';
+  return x(Fragment,null,
+    x('div',{className:`badge bg-${isBad?'danger':'success'}-subtle text-${isBad?'danger':'success'}-emphasis border border-${isBad?'danger':'success'}-subtle mb-2`},label),
+    x('div',{className:'d-flex gap-2 overflow-auto pb-1',style:{scrollSnapType:'x mandatory'}},
+      display.map((img,i)=>x('div',{key:i,className:`flex-shrink-0 card shadow-sm border-${isBad?'danger':'success'}`,style:{width:260,scrollSnapAlign:'start',cursor:img?'pointer':'default'},onClick:()=>img&&onImageClick&&onImageClick(i)},
+        x('div',{className:'damage-card-img'},img?.path?x('img',{src:imgUrl(img.path),alt:'',style:{width:'100%',height:'100%',objectFit:'cover'}}):x('div',{className:'d-flex align-items-center justify-content-center w-100 h-100 text-muted small'},'No image')),
+        img&&x('div',{className:'card-body py-2 px-3'},x('div',{className:'small fw-semibold text-truncate'},img.det||(type==='healthy'?'Healthy':'Damaged')),x('div',{className:'small text-muted text-truncate'},img.camera||''))
+      ))
+    )
+  );
+}
+
+// ══ PART DETAIL VIEW ════════════════════════════════════════════════════════
+function PDV({rows,partName,fleet,onClose,onOpenLightbox}){
+  const[selDet,setSelDet]=useState(null);
+  const healthyImgs=useMemo(()=>{const seen=new Set(),imgs=[];for(const r of rows)for(const h of r.images.healthy){if(!seen.has(h.path)){seen.add(h.path);imgs.push({...h,det:'Healthy'});}} return imgs;},[rows]);
+  const damagedImgs=useMemo(()=>{const imgs=[];for(const r of rows)for(const d of r.images.damaged)imgs.push({...d,det:r.detection});return imgs;},[rows]);
+  const filteredDamaged=selDet?damagedImgs.filter(i=>i.det===selDet):damagedImgs;
+  const bySev=useMemo(()=>{const g={'SEV 1':[],'SEV 2':[],'SEV 3':[],'other':[]};for(const r of rows)(g[r.sev]||g['other']).push(r);return g;},[rows]);
+  return x(Fragment,null,
+    x('div',{className:'d-flex align-items-center px-3 py-2 bg-white border-bottom',style:{position:'sticky',top:0,zIndex:10}},
+      x('button',{className:'btn btn-sm btn-light me-2',onClick:onClose},x('i',{className:'mdi mdi-arrow-left'})),
+      x('div',{className:'flex-fill'},
+        x('div',{className:'fw-semibold'},partName),
+        rows[0]&&x('div',{className:'small text-muted'},rows[0].vehicle,' · ',rows[0].category)
+      )
+    ),
+    x('div',{className:'d-flex gap-3 p-3 bg-light border-bottom'},
+      [
+        [rows.length,'Damage types','text-dark'],
+        [rows.filter(r=>r.images.damaged.length).length,'With examples','text-primary'],
+        [rows.filter(r=>r.sev==='SEV 1').length,'SEV 1','text-danger'],
+        [damagedImgs.length,'Photos','text-secondary'],
+      ].map(([n,l,c],i)=>x('div',{key:i},x('div',{className:`fs-4 fw-bold ${c}`},n),x('div',{className:'small text-muted'},l)))
+    ),
+    x('div',{className:'p-3 border-bottom'},
+      x('div',{className:'small fw-semibold text-muted mb-2',style:{letterSpacing:'.5px'}},'HEALTHY REFERENCE'),
+      x(Carousel,{images:healthyImgs,type:'healthy',label:`${healthyImgs.length} healthy views`,onImageClick:i=>onOpenLightbox(healthyImgs,i,'Healthy reference — '+partName)})
+    ),
+    x('div',{className:'p-3 border-bottom'},
+      x('div',{className:'small fw-semibold text-muted mb-2',style:{letterSpacing:'.5px'}},'DAMAGE EXAMPLES'+(selDet?' · '+selDet:'')),
+      x(Carousel,{images:filteredDamaged,type:'damaged',label:`${filteredDamaged.length} example${filteredDamaged.length!==1?'s':''}`,onImageClick:i=>onOpenLightbox(filteredDamaged,i,(selDet||partName))})
+    ),
+    x('div',{className:'p-3'},
+      x('div',{className:'small fw-semibold text-muted mb-2',style:{letterSpacing:'.5px'}},'DAMAGE LINES'),
+      ['SEV 1','SEV 2','SEV 3','other'].map(sk=>{
+        const r=bySev[sk];if(!r?.length)return null;const cfg=SEV[sk];
+        return x('div',{key:sk,className:'mb-3'},
+          cfg&&x('div',{className:'d-flex align-items-center gap-2 mb-2'},x(SevBadge,{sev:sk,fleet}),x('span',{className:'small text-muted'},cfg.int)),
+          r.map((row,i)=>{
+            const thumb=row.images.damaged[0]||row.images.healthy[0],isSel=selDet===row.detection;
+            return x('div',{key:i,className:`d-flex align-items-center gap-2 p-2 rounded mb-1${isSel?' border border-primary bg-primary-subtle':' border'}`,style:{cursor:'pointer'},onClick:()=>setSelDet(isSel?null:row.detection)},
+              x('div',{style:{width:52,height:36,borderRadius:4,overflow:'hidden',background:'var(--bs-gray-200)',flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center'}},thumb&&x('img',{src:imgUrl(thumb.path),alt:'',style:{width:'100%',height:'100%',objectFit:'cover'}})),
+              x('div',{className:'flex-fill small'},x('div',{className:'fw-semibold'},row.detection),x('div',{className:'text-muted'},row.images.damaged.length>0?row.images.damaged.length+' example'+(row.images.damaged.length!==1?'s':''):'No example yet')),
+              row.images.damaged.length>0&&x('button',{className:'btn btn-sm btn-outline-primary',onClick:e=>{e.stopPropagation();onOpenLightbox(row.images.damaged,0,row.detection+' · '+partName);}},x('i',{className:'mdi mdi-eye'}))
+            );
+          })
+        );
+      })
+    )
+  );
+}
+
 // ══ OVERVIEW ════════════════════════════════════════════════════════════════
 const SEV_CFG={
   'SEV 1':{cls:'danger',action:'Ground it',desc:'Safety, compliance or out-of-service risk',advice:"Don't dispatch until it's fixed.",typical:'Tire damage and low tread, ABS and brake warnings, air and underbody leaks, windshield cracks, lights.'},
