@@ -358,6 +358,9 @@ function Location({data,fleet,onSelectPart}){
     ?(vehicle==='tractor'?TRACTOR_TOP_ZONES:TRAILER_TOP_ZONES)
     :(vehicle==='tractor'?TRACTOR_ZONES:TRAILER_ZONES);
 
+  // normalize carPart name for fuzzy zone matching
+  const nk=s=>(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+
   const partRows=useMemo(()=>{
     const m={};
     for(const row of data){
@@ -367,9 +370,16 @@ function Location({data,fleet,onSelectPart}){
     return m;
   },[data]);
 
+  // Also build a normalized-key index for zone→parts lookup
+  const partRowsNorm=useMemo(()=>{
+    const m={};
+    for(const [k,v] of Object.entries(partRows)){m[nk(k)]=v;}
+    return m;
+  },[partRows]);
+
   const zoneData=useMemo(()=>zones.map(z=>{
-    const partsInZone=z.parts.filter(p=>partRows[p]?.length>0).map(p=>{
-      const rows=partRows[p]||[];
+    const partsInZone=z.parts.filter(p=>partRowsNorm[nk(p)]?.length>0).map(p=>{
+      const rows=partRowsNorm[nk(p)]||[];
       const worstSev=rows.some(r=>r.sev==='SEV 1')?'SEV 1':rows.some(r=>r.sev==='SEV 2')?'SEV 2':'SEV 3';
       const withEx=rows.filter(r=>r.images.damaged.length>0).length;
       const totalEx=rows.reduce((s,r)=>s+r.images.damaged.length,0);
@@ -380,7 +390,7 @@ function Location({data,fleet,onSelectPart}){
   }),[zones,partRows]);
 
   const selZoneData=selZone?zoneData.find(z=>z.id===selZone):null;
-  const selPartRows=selPart&&selZoneData?partRows[selPart]||[]:[];
+  const selPartRows=selPart&&selZoneData?(partRows[selPart]||partRowsNorm[nk(selPart)]||[]):[];
 
   function handleZoneClick(zid){
     if(selZone===zid){setSelZone(null);setSelPart(null);}
