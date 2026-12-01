@@ -136,11 +136,11 @@ function ImgOrPh({src,alt,className}){
 // ══ LIGHTBOX ════════════════════════════════════════════════════════════════
 function Lightbox({images,startIdx,label,onClose}){
   const[idx,setIdx]=useState(startIdx||0);
-  const imgRef=useRef(null),panRef=useRef({x:0,y:0}),zoomRef=useRef(1),brightRef=useRef(1.5),dragRef=useRef(null),rafRef=useRef(null),sliderRef=useRef(null);
+  const imgRef=useRef(null),panRef=useRef({x:0,y:0}),zoomRef=useRef(1),brightRef=useRef(1.75),dragRef=useRef(null),rafRef=useRef(null),sliderRef=useRef(null);
   const[showBB,setShowBB]=useState(true);
   const cur=images[idx]||images[0];
   function applyT(){if(!imgRef.current)return;const{x:px,y:py}=panRef.current;imgRef.current.style.transform=`translate3d(${px}px,${py}px,0) scale(${zoomRef.current})`;imgRef.current.style.filter=`brightness(${brightRef.current})`;}
-  function resetT(){panRef.current={x:0,y:0};zoomRef.current=1;brightRef.current=1.5;if(sliderRef.current)sliderRef.current.value=150;requestAnimationFrame(applyT);}
+  function resetT(){panRef.current={x:0,y:0};zoomRef.current=1;brightRef.current=1.75;if(sliderRef.current)sliderRef.current.value=175;requestAnimationFrame(applyT);}
   useEffect(()=>{resetT();},[idx]);
   useEffect(()=>{
     const ok=e=>{if(e.key==='Escape')onClose();if(e.key==='ArrowLeft')setIdx(i=>Math.max(0,i-1));if(e.key==='ArrowRight')setIdx(i=>Math.min(images.length-1,i+1));};
@@ -157,7 +157,7 @@ function Lightbox({images,startIdx,label,onClose}){
       x('button',{className:'btn btn-sm btn-outline-secondary text-white',onClick:()=>{zoomRef.current=Math.min(5,zoomRef.current+.25);requestAnimationFrame(applyT);}},'+'),
       x('div',{className:'d-flex align-items-center gap-2'},
         x('i',{className:'mdi mdi-brightness-6 text-secondary'}),
-        x('input',{ref:sliderRef,type:'range',min:30,max:200,defaultValue:150,className:'form-range',style:{width:80},onInput:e=>{brightRef.current=e.target.value/100;requestAnimationFrame(applyT);}})
+        x('input',{ref:sliderRef,type:'range',min:30,max:200,defaultValue:175,className:'form-range',style:{width:80},onInput:e=>{brightRef.current=e.target.value/100;requestAnimationFrame(applyT);}})
       ),
       cur?.bbox&&x('button',{className:'btn btn-sm '+(showBB?'btn-warning':'btn-outline-secondary text-white'),onClick:()=>setShowBB(s=>!s)},x('i',{className:'mdi mdi-selection-drag me-1'}),'BB'),
       x('button',{className:'btn btn-sm btn-outline-secondary text-white ms-2',onClick:onClose},x('i',{className:'mdi mdi-close'}))
@@ -186,7 +186,7 @@ function Carousel({images,type,label,onImageClick}){
     x('div',{className:`badge bg-${isBad?'danger':'success'}-subtle text-${isBad?'danger':'success'}-emphasis border border-${isBad?'danger':'success'}-subtle mb-2`},label),
     x('div',{className:'d-flex gap-2 overflow-auto pb-1',style:{scrollSnapType:'x mandatory'}},
       display.map((img,i)=>x('div',{key:i,className:`flex-shrink-0 card shadow-sm border-${isBad?'danger':'success'}`,style:{width:260,scrollSnapAlign:'start',cursor:img?'pointer':'default'},onClick:()=>img&&onImageClick&&onImageClick(i)},
-        x('div',{className:'damage-card-img'},img?.path?x('img',{src:imgUrl(img.path),alt:'',style:{width:'100%',height:'100%',objectFit:'cover'}}):x('div',{className:'d-flex align-items-center justify-content-center w-100 h-100 text-muted small'},'No image')),
+        x('div',{className:'damage-card-img'},img?.path?x('img',{src:imgUrl(img.path),alt:'',style:{width:'100%',height:'100%',objectFit:'cover',filter:'brightness(1.75)'}}):x('div',{className:'d-flex align-items-center justify-content-center w-100 h-100 text-muted small'},'No image')),
         img&&x('div',{className:'card-body py-2 px-3'},x('div',{className:'small fw-semibold text-truncate'},img.det||(type==='healthy'?'Healthy':'Damaged')),x('div',{className:'small text-muted text-truncate'},img.camera||''))
       ))
     )
@@ -233,7 +233,7 @@ function PDV({rows,partName,fleet,onClose,onOpenLightbox}){
           r.map((row,i)=>{
             const thumb=row.images.damaged[0]||row.images.healthy[0],isSel=selDet===row.detection;
             return x('div',{key:i,className:`d-flex align-items-center gap-2 p-2 rounded mb-1${isSel?' border border-primary bg-primary-subtle':' border'}`,style:{cursor:'pointer'},onClick:()=>setSelDet(isSel?null:row.detection)},
-              x('div',{style:{width:52,height:36,borderRadius:4,overflow:'hidden',background:'var(--bs-gray-200)',flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center'}},thumb&&x('img',{src:imgUrl(thumb.path),alt:'',style:{width:'100%',height:'100%',objectFit:'cover'}})),
+              x('div',{style:{width:52,height:36,borderRadius:4,overflow:'hidden',background:'var(--bs-gray-200)',flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center'}},thumb&&x('img',{src:imgUrl(thumb.path),alt:'',style:{width:'100%',height:'100%',objectFit:'cover',filter:'brightness(1.75)'}})),
               x('div',{className:'flex-fill small'},x('div',{className:'fw-semibold'},row.detection),x('div',{className:'text-muted'},row.images.damaged.length>0?row.images.damaged.length+' example'+(row.images.damaged.length!==1?'s':''):'No example yet')),
               row.images.damaged.length>0&&x('button',{className:'btn btn-sm btn-outline-primary',onClick:e=>{e.stopPropagation();onOpenLightbox(row.images.damaged,0,row.detection+' · '+partName);}},x('i',{className:'mdi mdi-eye'}))
             );
@@ -254,6 +254,37 @@ function Overview({data,fleet,onSetSevFilter}){
   const[showCats,setShowCats]=useState(true);
   const[expandedCats,setExpandedCats]=useState({});
   const sevList=['SEV 1','SEV 2','SEV 3'];
+
+  // ── Computed stats ──────────────────────────────────────────────
+  const stats=useMemo(()=>{
+    const parts={all:new Set(),truck:new Set(),trailer:new Set(),both:new Set()};
+    let dotOOS=0,dotViol=0,dotState=0,dotComm=0;
+    const catDot={};
+    for(const r of data){
+      parts.all.add(r.carPart);
+      if(r.vehicle==='Truck')parts.truck.add(r.carPart);
+      else if(r.vehicle==='Trailer')parts.trailer.add(r.carPart);
+      else parts.both.add(r.carPart);
+      const tier=(r.dot?.regTier||'');
+      if(tier.includes('1'))dotOOS++;
+      else if(tier.includes('2'))dotViol++;
+      else if(tier.includes('3'))dotState++;
+      else dotComm++;
+      if(tier.includes('1')||tier.includes('2')){
+        const cat=r.category||'Other';
+        catDot[cat]=(catDot[cat]||0)+1;
+      }
+    }
+    const topDotCats=Object.entries(catDot).sort(([,a],[,b])=>b-a).slice(0,6);
+    return{
+      totalParts:parts.all.size,truckParts:parts.truck.size,
+      trailerParts:parts.trailer.size,bothParts:parts.both.size,
+      dotOOS,dotViol,dotState,dotComm,topDotCats,
+      totalDot:dotOOS+dotViol,totalLines:data.length,
+      withPhotos:data.filter(r=>r.images.damaged.length>0).length,
+    };
+  },[data]);
+
   const sevData=useMemo(()=>sevList.map(sev=>{
     const rows=data.filter(r=>r.sev===sev);
     const catMap={};
@@ -265,13 +296,70 @@ function Overview({data,fleet,onSetSevFilter}){
     const cats=Object.entries(catMap).map(([cat,{parts,lines}])=>({cat,parts:parts.size,lines})).sort((a,b)=>b.lines-a.lines);
     return{sev,rows,cats,cfg:SEV_CFG[sev]};
   }),[data]);
+
+  // ── Helper: stat tile ───────────────────────────────────────────
+  function Tile({n,label,sub,cls,icon,onClick}){
+    return x('div',{className:'col',onClick,style:onClick?{cursor:'pointer'}:{}},
+      x('div',{className:'card shadow-sm h-100 '+(onClick?'border-'+cls:'')},
+        x('div',{className:'card-body py-2 px-3'},
+          x('div',{className:'d-flex align-items-center gap-2 mb-1'},
+            x('i',{className:`mdi ${icon} text-${cls} fs-5`}),
+            x('span',{className:`fs-4 fw-bold text-${cls}`},n)
+          ),
+          x('div',{className:'small fw-semibold'},label),
+          sub&&x('div',{className:'small text-muted'},sub)
+        )
+      )
+    );
+  }
+
   return x('div',{className:'dashboard-container py-3'},
+
+    // ── Stats panels ────────────────────────────────────────────
+    x('div',{className:'mb-4'},
+      x('div',{className:'d-flex align-items-center justify-content-between mb-2'},
+        x('div',{className:'text-uppercase fw-bold small text-muted',style:{letterSpacing:'.8px'}},'Fleet Coverage')
+      ),
+      x('div',{className:'row row-cols-2 row-cols-md-4 g-3 mb-3'},
+        x(Tile,{n:stats.totalParts,label:'Car Parts',sub:'across truck & trailer',cls:'primary',icon:'mdi-car-wrench'}),
+        x(Tile,{n:stats.truckParts+stats.bothParts,label:'Truck Parts',sub:stats.bothParts+' shared with trailer',cls:'info',icon:'mdi-truck-fast-outline'}),
+        x(Tile,{n:stats.trailerParts+stats.bothParts,label:'Trailer Parts',sub:stats.bothParts+' shared with truck',cls:'secondary',icon:'mdi-truck-trailer'}),
+        x(Tile,{n:stats.withPhotos,label:'With Examples',sub:'of '+stats.totalLines+' damage types',cls:'success',icon:'mdi-image-multiple-outline'})
+      ),
+      x('div',{className:'d-flex align-items-center justify-content-between mb-2'},
+        x('div',{className:'text-uppercase fw-bold small text-muted',style:{letterSpacing:'.8px'}},'DOT Compliance Coverage'),
+        x('span',{className:'small text-muted'},stats.totalDot+' federally regulated damage types')
+      ),
+      x('div',{className:'row row-cols-2 row-cols-md-4 g-3 mb-3'},
+        x(Tile,{n:stats.dotOOS,label:'DOT Out-of-Service',sub:'Tier 1 — ground the vehicle',cls:'danger',icon:'mdi-alert-octagon',onClick:()=>onSetSevFilter('SEV 1')}),
+        x(Tile,{n:stats.dotViol,label:'DOT Violations',sub:'Tier 2 — fix before dispatch',cls:'warning',icon:'mdi-alert',onClick:()=>onSetSevFilter('SEV 2')}),
+        x(Tile,{n:stats.dotState,label:'State DOT',sub:'Tier 3 — varies by state',cls:'info',icon:'mdi-map-marker-outline'}),
+        x(Tile,{n:stats.dotComm,label:'Commercial',sub:'Tier 4 — operational standards',cls:'secondary',icon:'mdi-clipboard-check-outline'})
+      ),
+      // DOT by safety category
+      stats.topDotCats.length>0&&x('div',null,
+        x('div',{className:'d-flex align-items-center gap-2 mb-2 mt-1'},
+          x('div',{className:'small text-muted text-uppercase fw-bold',style:{letterSpacing:'.8px'}},'DOT issues by safety category')
+        ),
+        x('div',{className:'d-flex flex-wrap gap-2'},
+          stats.topDotCats.map(([cat,n])=>
+            x('div',{key:cat,className:'badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2 fs-6'},
+              x('span',{className:'fw-bold me-2'},n),cat
+            )
+          )
+        )
+      )
+    ),
+
+    x('hr',{className:'my-3'}),
+
+    // ── SEV headers ─────────────────────────────────────────────
     x('div',{className:'d-flex align-items-center justify-content-between mb-3'},
-      x('div',{className:'text-uppercase fw-bold small text-muted',style:{letterSpacing:'.8px'}},'What each severity means'),
-      x('button',{className:'btn btn-link btn-sm text-muted text-decoration-none p-0',onClick:()=>setShowCats(s=>!s)},(showCats?'Hide':'Show')+' breakdown by category')
+      x('div',{className:'text-uppercase fw-bold small text-muted',style:{letterSpacing:'.8px'}},'Severity breakdown'),
+      x('button',{className:'btn btn-link btn-sm text-muted text-decoration-none p-0',onClick:()=>setShowCats(s=>!s)},(showCats?'Hide':'Show')+' category detail')
     ),
     x('div',{className:'row g-3 mb-2'},
-      sevData.map(({sev,rows,cfg},i)=>
+      sevData.map(({sev,rows,cfg})=>
         x('div',{key:sev,className:'col-12 col-lg-4'},
           x('div',{className:'card shadow-sm mb-0',style:{borderLeft:`4px solid var(--bs-${cfg.cls})`}},
             x('div',{className:'card-body py-3'},
@@ -296,7 +384,7 @@ function Overview({data,fleet,onSetSevFilter}){
       x('span',{className:'small text-secondary fw-semibold flex-shrink-0'},'Can wait')
     ),
     x('div',{className:'row g-3'},
-      sevData.map(({sev,rows,cats,cfg},i)=>{
+      sevData.map(({sev,rows,cats,cfg})=>{
         const shown=showCats?cats.slice(0,5):[];
         const extra=showCats?Math.max(0,cats.length-5):0;
         const colMax=Math.max(...cats.map(c=>c.lines),1);
@@ -304,12 +392,9 @@ function Overview({data,fleet,onSetSevFilter}){
           x('div',{className:'card shadow-sm mb-0 h-100'},
             x('div',{className:'card-body'},
               x('div',{className:'small mb-3'},
-                x('span',{className:`text-${cfg.cls} fw-semibold`},'Typical: '),
-                cfg.typical
+                x('span',{className:`text-${cfg.cls} fw-semibold`},'Typical: '),cfg.typical
               ),
               showCats&&x(Fragment,null,
-                x('div',{className:'d-flex justify-content-between small text-muted mb-2'},
-                  x('span',null,'Damage lines by category')),
                 shown.map((c,ci)=>{
                   const isOpen=expandedCats[sev+c.cat];
                   const catRows=data.filter(r=>r.sev===sev&&r.category===c.cat);
@@ -460,7 +545,7 @@ function Location({data,fleet,onSelectPart}){
                 const tCls=row.dot?.regTier?.includes('1')?'danger':row.dot?.regTier?.includes('2')?'warning':null;
                 const tLabel=row.dot?.regTier?.includes('1')?'OOS':row.dot?.regTier?.includes('2')?'Viol':null;
                 return x('div',{key:i,className:'d-flex align-items-center gap-2 px-3 py-2 border-bottom',style:{cursor:'pointer'},onClick:()=>onSelectPart(row.carPart)},
-                  x('div',{style:{width:44,height:30,borderRadius:3,overflow:'hidden',background:'var(--bs-gray-200)',flexShrink:0}},thumb&&x('img',{src:imgUrl(thumb.path),alt:'',style:{width:'100%',height:'100%',objectFit:'cover'}})),
+                  x('div',{style:{width:44,height:30,borderRadius:3,overflow:'hidden',background:'var(--bs-gray-200)',flexShrink:0}},thumb&&x('img',{src:imgUrl(thumb.path),alt:'',style:{width:'100%',height:'100%',objectFit:'cover',filter:'brightness(1.75)'}})),
                   x('div',{className:'flex-fill small'},
                     x('div',{className:'fw-semibold text-truncate'},row.detection),
                     row.images.damaged.length>0&&x('div',{className:'text-primary',style:{fontSize:10}},row.images.damaged.length+' photo'+(row.images.damaged.length!==1?'s':''))
@@ -511,37 +596,119 @@ function Location({data,fleet,onSelectPart}){
 // ══ DAMAGE LINES TABLE ═══════════════════════════
 function DamageLines({data,fleet,onSelectPart}){
   const[sort,setSort]=useState({col:'sev',dir:1});
+  const[expanded,setExpanded]=useState({});
   const sorted=useMemo(()=>[...data].sort((a,b)=>{
     const{col,dir}=sort,va=a[col]||'',vb=b[col]||'';
     if(col==='sev'){const si={'SEV 1':1,'SEV 2':2,'SEV 3':3,'':4};return(si[va]||4)-(si[vb]||4);}
     return va.localeCompare(vb)*dir;
   }),[data,sort]);
-  function Th({k,l}){const on=sort.col===k;return x('th',{scope:'col',onClick:()=>setSort(s=>s.col===k?{col:k,dir:-s.dir}:{col:k,dir:1}),style:{cursor:'pointer',whiteSpace:'nowrap'}},l,' ',on&&x('i',{className:`mdi mdi-sort-${sort.dir===1?'ascending':'descending'} small`}))}
+
+  function yardCls(action){
+    const a=(action||'').toUpperCase();
+    if(a.includes('HOLD'))return'danger';
+    if(a.includes('PRIORITIZE'))return'warning';
+    if(a.includes('FLAG'))return'success';
+    return'secondary';
+  }
+  function yardLabel(action){
+    const a=(action||'').toUpperCase();
+    if(a.includes('HOLD'))return'HOLD AT GATE';
+    if(a.includes('PRIORITIZE'))return'PRIORITIZE';
+    if(a.includes('FLAG'))return'FLAG FOR PM';
+    return'LOG & MONITOR';
+  }
+  function dotTierBadge(tier){
+    if(!tier)return null;
+    const cls=tier.includes('1')?'danger':tier.includes('2')?'warning':tier.includes('3')?'info':'secondary';
+    const label=tier.includes('1')?'OOS':tier.includes('2')?'Violation':tier.includes('3')?'State DOT':'Commercial';
+    return x('span',{className:`badge bg-${cls}-subtle text-${cls}-emphasis border border-${cls}-subtle small`},label);
+  }
+
+  function SortBtn({k,l}){
+    const on=sort.col===k;
+    return x('button',{className:'btn btn-sm '+(on?'btn-primary':'btn-outline-secondary'),
+      onClick:()=>setSort(s=>s.col===k?{col:k,dir:-s.dir}:{col:k,dir:1})},
+      l, on&&x('i',{className:`mdi mdi-sort-${sort.dir===1?'ascending':'descending'} ms-1`}));
+  }
+
   return x('div',{className:'dashboard-container'},
-    x('div',{className:'card shadow-sm mt-2'},
-      x('div',{className:'card-body p-0'},
-        x('div',{className:'table-responsive'},
-          x('table',{className:'table table-sm table-hover align-middle mb-0'},
-            x('thead',null,x('tr',null,x(Th,{k:'carPart',l:'Part'}),x(Th,{k:'detection',l:'Damage type'}),x(Th,{k:'sev',l:'Severity'}),x(Th,{k:'category',l:'Category'}),x(Th,{k:'vehicle',l:'Vehicle'}),x('th',{scope:'col'},'Examples'))),
-            x('tbody',null,sorted.map((row,i)=>{
-              const ic=row.images.damaged.length;
-              return x('tr',{key:i,style:{cursor:'pointer'},onClick:()=>onSelectPart(row.carPart)},
-                x('td',null,x('span',{className:'fw-semibold'},row.carPart)),
-                x('td',null,row.detection),
-                x('td',null,x(SevBadge,{sev:row.sev,fleet})),
-                x('td',{className:'text-muted'},row.category),
-                x('td',null,x('span',{className:'badge bg-secondary-subtle text-secondary'},row.vehicle)),
-                x('td',null,ic>0&&x('span',{className:'badge bg-primary-subtle text-primary'},x('i',{className:'mdi mdi-image-multiple-outline me-1'}),ic))
-              );
-            }))
+    x('div',{className:'d-flex align-items-center gap-2 mb-3 mt-1 flex-wrap'},
+      x('span',{className:'small text-muted me-1'},'Sort:'),
+      x(SortBtn,{k:'sev',l:'Severity'}),
+      x(SortBtn,{k:'carPart',l:'Car Part'}),
+      x(SortBtn,{k:'category',l:'Category'}),
+      x(SortBtn,{k:'vehicle',l:'Vehicle'}),
+      x('span',{className:'ms-auto small text-muted'},sorted.length+' lines')
+    ),
+    x('div',{className:'d-flex flex-column gap-2'},
+      sorted.map((row,i)=>{
+        const dot=row.dot||{};
+        const thumb=row.images.damaged[0]||row.images.healthy[0];
+        const isOpen=expanded[i];
+        const cls=yardCls(dot.yardAction);
+        const ycl=`bg-${cls}-subtle text-${cls}-emphasis border-${cls}`;
+        return x('div',{key:i,className:'card shadow-sm',style:{borderLeft:`4px solid var(--bs-${cls})`}},
+          x('div',{className:'card-body py-2 px-3'},
+            // ── Row 1: thumb + name + badges ──
+            x('div',{className:'d-flex align-items-start gap-3'},
+              thumb&&x('div',{style:{width:52,height:36,borderRadius:4,overflow:'hidden',flexShrink:0,background:'var(--bs-gray-200)'},onClick:()=>onSelectPart(row.carPart)},
+                x('img',{src:imgUrl(thumb.path),alt:'',style:{width:'100%',height:'100%',objectFit:'cover',filter:'brightness(1.75)'},onError:e=>{e.target.style.display='none';}})),
+              x('div',{className:'flex-fill',style:{minWidth:0}},
+                x('div',{className:'d-flex align-items-center gap-2 flex-wrap mb-1'},
+                  x('span',{className:'fw-semibold small',style:{cursor:'pointer'},onClick:()=>onSelectPart(row.carPart)},row.carPart),
+                  x('span',{className:'text-muted small'},'·'),
+                  x('span',{className:'small'},row.detection),
+                  x(SevBadge,{sev:row.sev,fleet}),
+                  dotTierBadge(dot.regTier)
+                ),
+                // ── Why find it (always visible) ──
+                dot.whyFindIt&&x('div',{className:'small text-muted text-truncate',style:{maxWidth:'100%'}},
+                  x('i',{className:'mdi mdi-alert-circle-outline me-1 text-'+cls}),
+                  dot.whyFindIt
+                )
+              ),
+              // ── Expand toggle ──
+              x('button',{className:'btn btn-link btn-sm text-muted p-0 flex-shrink-0 ms-1',
+                onClick:()=>setExpanded(e=>({...e,[i]:!e[i]}))},
+                x('i',{className:`mdi mdi-chevron-${isOpen?'up':'down'}`}))
+            ),
+            // ── Expanded DOT detail ──
+            isOpen&&x('div',{className:'mt-2 pt-2 border-top'},
+              x('div',{className:'row g-2'},
+                dot.yardAction&&x('div',{className:'col-12'},
+                  x('div',{className:`rounded px-2 py-1 small border ${ycl} d-flex align-items-center gap-2`},
+                    x('i',{className:`mdi ${cls==='danger'?'mdi-alert-octagon':cls==='warning'?'mdi-alert':'mdi-flag-outline'} fw-bold`}),
+                    x('span',{className:'fw-semibold'},yardLabel(dot.yardAction)),
+                    x('span',{className:'text-muted'},dot.yardAction.replace(/HOLD AT GATE.*|PRIORITIZE.*|FLAG.*|LOG.*/i,'').trim())
+                  )
+                ),
+                dot.oosTrigger&&dot.oosTrigger!=='N/A'&&dot.oosTrigger!=='No CVSA OOS Criteria'&&x('div',{className:'col-12'},
+                  x('div',{className:'small'},x('span',{className:'fw-semibold text-danger'},'OOS Trigger: '),dot.oosTrigger)
+                ),
+                dot.fleetImpact&&x('div',{className:'col-12 col-md-6'},
+                  x('div',{className:'small'},x('span',{className:'fw-semibold'},'💰 Fleet Impact: '),dot.fleetImpact)
+                ),
+                dot.cfr&&x('div',{className:'col-12 col-md-6'},
+                  x('div',{className:'small'},x('span',{className:'fw-semibold'},'📋 Regulation: '),dot.cfr)
+                ),
+                dot.csaPoints&&x('div',{className:'col-12'},
+                  x('div',{className:'small text-muted'},x('i',{className:'mdi mdi-chart-line me-1'}),'CSA: ',dot.csaPoints)
+                )
+              ),
+              x('div',{className:'d-flex align-items-center justify-content-between mt-2'},
+                x('span',{className:'small text-muted'},row.category,' · ',row.vehicle),
+                row.images.damaged.length>0&&x('button',{className:'btn btn-sm btn-outline-primary py-0',onClick:()=>onSelectPart(row.carPart)},
+                  x('i',{className:'mdi mdi-image-multiple-outline me-1'}),row.images.damaged.length+' photo'+(row.images.damaged.length!==1?'s':''))
+              )
+            )
           )
-        )
-      )
+        );
+      })
     )
   );
 }
 
-// ══ CAR PARTS ════════════════════════════════════
+
 function CarParts({data,fleet,onSelectPart}){
   const[open,setOpen]=useState({});
   const groups=useMemo(()=>{const g={};for(const r of data)(g[r.carPart]=g[r.carPart]||[]).push(r);return Object.entries(g).sort(([a],[b])=>a.localeCompare(b));},[data]);
@@ -579,25 +746,47 @@ function CarParts({data,fleet,onSelectPart}){
 
 // ══ BROWSE ════════════════════════════════════
 function Browse({data,fleet,onSelectPart,onOpenLightbox}){
-  const sorted=useMemo(()=>[...data].sort((a,b)=>{const ha=a.images.damaged.length>0?1:0,hb=b.images.damaged.length>0?1:0;return hb-ha||a.carPart.localeCompare(b.carPart);}),[ data]);
+  // Group by carPart — one card per part, no per-detection duplicates
+  const parts=useMemo(()=>{
+    const m={};
+    for(const row of data){
+      if(!m[row.carPart])m[row.carPart]={rows:[],totalPhotos:0};
+      m[row.carPart].rows.push(row);
+      m[row.carPart].totalPhotos+=row.images.damaged.length;
+    }
+    const so={'SEV 1':0,'SEV 2':1,'SEV 3':2};
+    return Object.entries(m).map(([part,{rows,totalPhotos}])=>{
+      const worstSev=rows.reduce((w,r)=>(so[r.sev]??3)<(so[w]??3)?r.sev:w,'SEV 3');
+      const heroImg=rows.flatMap(r=>r.images.damaged)[0]||rows.flatMap(r=>r.images.healthy)[0];
+      const vehicle=rows.every(r=>r.vehicle===rows[0].vehicle)?rows[0].vehicle:'Both';
+      return{part,rows,totalPhotos,worstSev,heroImg,vehicle};
+    }).sort((a,b)=>(so[a.worstSev]??3)-(so[b.worstSev]??3)||b.totalPhotos-a.totalPhotos||a.part.localeCompare(b.part));
+  },[data]);
+
   return x('div',{className:'dashboard-container'},
-    x('div',{className:'row g-3 mt-1'},
-      sorted.map((row,i)=>{
-        const img=row.images.damaged[0]||row.images.healthy[0],cfg=SEV[row.sev];
+    x('div',{className:'d-flex align-items-center mb-2 mt-1'},
+      x('span',{className:'small text-muted'},parts.length+' car parts · '+data.length+' damage types')
+    ),
+    x('div',{className:'row g-3'},
+      parts.map(({part,rows,totalPhotos,worstSev,heroImg,vehicle},i)=>{
+        const cfg=SEV[worstSev];
+        const detCount=rows.length;
         return x('div',{key:i,className:'col-6 col-md-4 col-lg-3'},
-          x('div',{className:'card h-100 shadow-sm',style:{cursor:'pointer'},onClick:()=>onSelectPart(row.carPart)},
+          x('div',{className:'card h-100 shadow-sm',style:{cursor:'pointer'},onClick:()=>onSelectPart(part)},
             x('div',{className:'position-relative damage-card-img'},
-              img?x('img',{src:imgUrl(img.path),alt:row.detection,style:{width:'100%',height:'100%',objectFit:'cover'},onError:e=>{e.target.style.display='none';}}):x('div',{className:'d-flex align-items-center justify-content-center w-100 h-100 text-muted'},x('i',{className:'mdi mdi-image-off-outline fs-3'})),
-              cfg&&x('span',{className:`position-absolute top-0 start-0 m-2 badge bg-${cfg.cls}-subtle text-${cfg.cls}-emphasis border border-${cfg.cls}-subtle`},fleet?cfg.cust:row.sev)
+              heroImg
+                ?x('img',{src:imgUrl(heroImg.path),alt:part,style:{width:'100%',height:'100%',objectFit:'cover',filter:'brightness(1.75)'},onError:e=>{e.target.style.display='none';}})
+                :x('div',{className:'d-flex align-items-center justify-content-center w-100 h-100 text-muted'},x('i',{className:'mdi mdi-image-off-outline fs-3'})),
+              cfg&&x('span',{className:`position-absolute top-0 start-0 m-2 badge bg-${cfg.cls}-subtle text-${cfg.cls}-emphasis border border-${cfg.cls}-subtle`},fleet?cfg.cust:worstSev)
             ),
             x('div',{className:'card-body py-2 px-3'},
-              x('div',{className:'fw-semibold small text-truncate'},row.detection),
-              x('div',{className:'small text-muted text-truncate'},row.carPart)
+              x('div',{className:'fw-semibold small text-truncate'},part),
+              x('div',{className:'small text-muted'},detCount+' type'+(detCount!==1?'s':''))
             ),
             x('div',{className:'card-footer bg-transparent border-top d-flex align-items-center justify-content-between py-1 px-3'},
-              x('span',{className:'badge bg-secondary-subtle text-secondary small'},row.vehicle),
-              row.images.damaged.length>0
-                ?x('button',{className:'btn btn-sm btn-link p-0 text-primary',onClick:e=>{e.stopPropagation();onOpenLightbox(row.images.damaged,0,row.detection+' · '+row.carPart);}},x('i',{className:'mdi mdi-eye me-1'}),row.images.damaged.length+' photo'+(row.images.damaged.length!==1?'s':''))
+              x('span',{className:'badge bg-secondary-subtle text-secondary small'},vehicle),
+              totalPhotos>0
+                ?x('span',{className:'small text-primary'},x('i',{className:'mdi mdi-image-multiple-outline me-1'}),totalPhotos+' photo'+(totalPhotos!==1?'s':''))
                 :x('span',{className:'small text-muted'},'No examples')
             )
           )
@@ -606,8 +795,6 @@ function Browse({data,fleet,onSelectPart,onOpenLightbox}){
     )
   );
 }
-
-// ══ FILTER BAR ════════════════════════════════
 function FilterBar({data,filters,setFilters,totalVisible}){
   const cats=useMemo(()=>[...new Set(data.map(r=>r.category))].filter(Boolean).sort(),[data]);
   const dets=useMemo(()=>[...new Set(data.map(r=>r.detection))].filter(Boolean).sort(),[data]);
